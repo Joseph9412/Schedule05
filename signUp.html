@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>회원가입 - 원어민 강사 출강 관리</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background-color: #f4f7f6; font-family: 'Pretendard', sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+
+    #form_box {
+      width: 400px; background: #fff; padding: 35px 30px;
+      border-radius: 12px; box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+    }
+
+    .tit { text-align: center; margin-bottom: 25px; }
+    .tit h1 { font-size: 20px; color: #1e293b; margin-bottom: 6px; }
+    .tit p { font-size: 13px; color: #64748b; }
+
+    .form_item { margin-bottom: 16px; }
+    .form_item label { font-size: 13px; font-weight: bold; margin-bottom: 6px; display: block; color: #334155; }
+    .form_item input, .form_item select {
+      width: 100%; height: 42px; border: 1px solid #cbd5e1; padding: 0 12px; border-radius: 6px; outline: none; font-size: 14px;
+    }
+
+    .btn_submit {
+      width: 100%; height: 44px; background-color: #2563eb; color: #fff;
+      border: none; border-radius: 6px; font-size: 15px; font-weight: bold; cursor: pointer; margin-top: 10px;
+    }
+  </style>
+  <script>
+    function registerAgent() {
+      var name = document.getElementById("agent_name").value.trim();
+      var phone = document.getElementById("agent_phone").value.trim();
+      var pw = document.getElementById("pw").value;
+
+      if (name === "") { alert("성명을 입력해주세요."); return; }
+      if (phone === "") { alert("연락처를 입력해주세요."); return; }
+      if (pw === "") { alert("비밀번호를 입력해주세요."); return; }
+
+      alert("[" + name + "] 님의 회원가입이 완료되었습니다.");
+      location.href = 'index.html';
+    }
+  </script>
+</head>
+<body>
+
+  <div id="form_box">
+    <div class="tit">
+      <h1>영업팀 회원가입</h1>
+      <p>수업 신청 및 관리를 위한 계정 등록</p>
+    </div>
+
+    <div class="form_item">
+      <label>성명</label>
+      <input type="text" id="agent_name" placeholder="이름 입력">
+    </div>
+    <div class="form_item">
+      <label>담당 권역</label>
+      <select id="agent_region">
+        <option value="전체">전체 권역</option>
+        <option value="동북권">동북권</option>
+        <option value="서북권">서북권</option>
+        <option value="강남권">강남권</option>
+        <option value="서남권">서남권</option>
+      </select>
+    </div>
+    <div class="form_item">
+      <label>연락처</label>
+      <input type="text" id="agent_phone" placeholder="010-0000-0000">
+    </div>
+    <div class="form_item">
+      <label>비밀번호</label>
+      <input type="password" id="pw" placeholder="비밀번호 입력">
+    </div>
+
+    <button type="button" class="btn_submit" onclick="registerAgent()">회원가입 완료</button>
+  </div>
+
+</body>
+</html>

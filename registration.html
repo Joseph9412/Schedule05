@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>어린이집 원어민 강사 배정 및 스케줄 관리 시스템</title>
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Pretendard', sans-serif; padding: 20px; background-color: #f4f6f8; color: #333; }
+
+    #head_bar {
+      display: flex; justify-content: space-between; align-items: center;
+      background-color: #1e293b; color: #fff; padding: 15px 25px; border-radius: 8px; margin-bottom: 20px;
+    }
+    .role_tag { background: #ef4444; padding: 4px 10px; border-radius: 4px; font-weight: bold; font-size: 13px; }
+    .role_tag.user { background: #10b981; }
+
+    .layout-container { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+    @media (max-width: 1024px) { .layout-container { grid-template-columns: 1fr; } }
+
+    .card { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 20px; }
+    .sub_title { font-size: 16px; font-weight: bold; margin-bottom: 15px; color: #1e293b; border-left: 4px solid #2563eb; padding-left: 10px; }
+
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 4px; color: #64748b; }
+    .form-control { width: 100%; height: 38px; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 14px; }
+
+    table { width: 100%; border-collapse: collapse; background: #fff; text-align: center; }
+    th, td { border: 1px solid #e2e8f0; padding: 8px; font-size: 13px; vertical-align: middle; }
+    th { background-color: #f8fafc; color: #475569; font-weight: bold; }
+
+    .btn { padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 12px; }
+    .btn-primary { background-color: #2563eb; color: white; }
+    .btn-success { background-color: #10b981; color: white; }
+    .btn-warning { background-color: #f59e0b; color: white; }
+    .btn-danger { background-color: #ef4444; color: white; }
+
+    .timetable { display: grid; grid-template-columns: 60px repeat(5, 1fr); gap: 1px; background: #cbd5e1; border: 1px solid #cbd5e1; border-radius: 4px; overflow: hidden; }
+    .tt-cell { background: white; padding: 6px; font-size: 11px; text-align: center; min-height: 40px; display: flex; align-items: center; justify-content: center; }
+    .tt-head { background: #f1f5f9; font-weight: bold; color: #475569; }
+    .tt-active { background: #dbeafe; color: #1e40af; font-weight: bold; border-left: 3px solid #2563eb; }
+
+    .status-badge { padding: 3px 6px; border-radius: 4px; font-size: 11px; font-weight: bold; }
+    .st-wait { background: #fef3c7; color: #d97706; }
+    .st-ok { background: #d1fae5; color: #059669; }
+  </style>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const role = urlParams.get('role') || 'user';
+
+    const regions = ["동북권", "서북권", "강남권", "서남권"];
+
+    // 188개 어린이집/유치원 목록 (지역 매칭)
+    const rawDaycares = [
+      "강남구_개포유치원","강남구_개현초 병설유치원(1)","강남구_개현초 병설유치원(2)","강남구_데시앙포레어린이집","강남구_디아크리온어린이집(1)","강남구_디아크리온어린이집(2)","강남구_목련어린이집","강남구_보람어린이집(1)","하남시_위례포레자이어린이집","강남구_보람어린이집(2)","강남구_소담어린이집","강남구_수서행복누리어린이집","강남구_역삼어린이집","강남구_학동초 병설유치원","부천시_성주초병설","강동구_래미안힐스테이트어린이집","강동구_성내참사랑어린이집","강북구_폴라리스어린이집(1)","강북구_폴라리스어린이집(2)","강서구_구립어울림어린이집","강서구_새싹어린이집","강서구_해솔어린이집(1)","강서구_현대i어린이집","강서구_N젤 어린이집","광진구_구립화송어린이집","광진구_능동어린이집","광진구_대서울어린이집","광진구_사랑숲어린이집","광진구_사랑어린이집","광진구_상명어린이집","광진구_아이누리어린이집","광진구_아이비키즈어린이집","광진구_자양4동어린이집","광진구_한라어린이집","광진구_효지어린이집(1)","구로구_신도림제일어린이집","구로구_한솔어린이집","군포시_지니트리어린이집","금천구_예림유치원","노원구_동일초병설유치원","노원구_순복음어린이집","노원구_은빛어린이집(2)","도봉구_햇살유치원","동대문구_군자초등학교 병설유치원","동대문구_그림유치원","동대문구_도담어린이집","동대문구_메꽃어린이집","동대문구_별밭어린이집","동대문구_장안현대 어린이집","동대문구_햇살어린이집","동작구_숲속자이어린이집","마포구_도화어린이집","서대문구_가좌제일어린이집","서대문구_든든어린이집(1)","서대문구_새빛어린이집","서대문구_새솔어린이집","서대문구_서연어린이집","서대문구_세브란스 어린이집(1)","서대문구_세브란스 어린이집(2)","서초구_반포퍼스티지하늘어린이집","서초구_삼풍 어린이집","서초구_서초한별어린이집","서초구_수표교어린이집","서초구_양재별하어린이집","서초구_잠원햇살어린이집","서초구_파란나라어린이집","서초구_행복 어린이집","서초구립라클라스어린이집","성남시_알파리움숲어린이집","성동구_구립금옥어린이집","성동구_구립꽃초롱어린이집","성동구_구립마장어린이집(1)","성동구_구립마장어린이집(2)","성동구_구립무학어린이집","성동구_구립센트라스나래어린이집","성동구_구립청계현대어린이집","성동구_대현어린이집(1)","성동구_대현어린이집(3)","성동구_맑은샘 어린이집","성동구_서마어린이집","성동구_옥수초병설유치원","성동구_율화유치원","성동구_텐즈아이어린이집","성동구_튼튼삐아제어린이집","성동구_한양어린이집","성동구_행당어린이집","성동구_행당한신어린이집","성동구청무지개어린이집","성북구_가람어린이집","성북구_길음빛어린이집","성북구_다솔어린이집","성북구_동덕여대부속유치원","성북구_서울숭례초등학교병설유치원","성북구_월곡어린이집","성북구_종암중앙어린이집","송파구_든든어린이집","송파구_헬리오마음어린이집","양천구_구립넓은들어린이집","양천구_목동어린이집","영등포구_남서울꿈이있는어린이집","은평구_다음어린이집","은평구_대영어린이집","은평구_역촌꿈의숲어린이집","은평구_DMC센트럴자이나무어린이집","종로구_혜화어린이집","중랑구_중랑구청직장어린이집","하남시_감일시립리틀포레어린이집","하남시_루나리움어린이집","하남시_미사자이어린이집","하남시_시립늘봄어린이집","하남시_시립행복모아어린이집","성동구_서울숲리버뷰자이어린이집","하남시_푸르지오어린이집","서대문구_우정어린이집","강남구_개원초 병설유치원","서대문구_동방어린이집","광진구_신나는어린이집","강북구_행복어린이집","노원구 태릉해링턴어린이집","노원구_신상계초병설어린이집","서초_KCC직장어린이집","강남구_신구유치원","강남구_방죽어린이집","강동구_성내삼어린이집","강서구_신세기유치원","강서구_해솔어린이집(2)","강서구_한울어린이집","광명시_광명시청직장어린이집(1)","광명시_광명시청직장어린이집(2)","광진구_프라임유치원","광진구_효지어린이집(2)","구로구_오류동 행복주택어린이집","구로구_현대열린어린이집","구로구_고척어린이집","남양주_다산 새봄초병설유치원","남양주_푸른강산어린이집","노원구_은빛어린이집(1)","동대문구_답십리조은어린이집","동대문구_이문어린이집","동대문구_노블레스어린이집","동대문구_사랑어린이집","마포구_도토리어린이집","서대문구_모두별어린이집","서대문_가람어린이집","서대문_북아현어린이집","서대문구_든든어린이집(2)","서초구_바로미어린이집","성동구_극동그린어린이집","성동구_도선어린이집","동대문구_청계포레어린이집","성동구_래미안리버젠어린이집","성동구_금삼어린이집","성동구_금봉어린이집","성동구_대현어린이집(2)","성북구_돈암2동어린이집","성북구_서울동신초병설유치원","성북구_웅지어린이집","성북구_숭곡초등학교병설유치원","성북구_느티나무어린이집","송파구_래미안파인탑어린이집","송파구_잠실국민연금어린이집","양천구_다솜어린이집","영등포구_파랑새유치원","영등포구_도담어린이집","용산구_국방부청사어린이집","은평구_산울림유치원","은평구_수색아이꿈어린이집","중랑구_우리들어린이집","하남시_시립더샵도담어린이집","구로구_현경어린이집","영등포구_국공립래미안에스티움어린이집","서대문구_푸른숲어린이집","마포구_숲속어린이집","하남_시립위례꿈나무어린이집","은평구_구현초병설유치원","성동구_연꽃어린이집","중랑구_면일어린이집","하남_시립풍경어린이집","강북구_화계유치원","광명_트인아이유치원","강남구_구립힐스어린이집","송파구_브니엘어린이집","성동구_서울교통공사어린이집","마포구_상지초병설유치원","성북구_좋은소리유치원"
+    ];
+
+    // 구/시 권역 자동 구분 함수
+    function getRegionByName(name) {
+      if (name.includes("강남") || name.includes("서초") || name.includes("송파") || name.includes("하남") || name.includes("성남")) return "강남권";
+      if (name.includes("동대문") || name.includes("성동") || name.includes("성북") || name.includes("강북") || name.includes("노원") || name.includes("도봉") || name.includes("광진") || name.includes("중랑") || name.includes("남양주")) return "동북권";
+      if (name.includes("은평") || name.includes("서대문") || name.includes("마포") || name.includes("종로") || name.includes("용산")) return "서북권";
+      if (name.includes("강서") || name.includes("양천") || name.includes("영등포") || name.includes("구로") || name.includes("금천") || name.includes("동작") || name.includes("광명") || name.includes("부천") || name.includes("군포") || name.includes("강동")) return "서남권";
+      return "강남권";
+    }
+
+    const daycares = rawDaycares.map((name, idx) => ({
+      id: idx + 1,
+      name: name,
+      region: getRegionByName(name)
+    }));
+
+    // 49명 강사 목록 (전지역/복수지역 출강 임의 배정)
+    const rawTeachers = [
+      "Miriam_미리암","Dounia_두니아","Ilia_일리야","Ines_이네스","Vlad_블라드","Chiara_키아라","Danny_대니","Sandra_산드라","Gert_게르트","Imane_이멘","Lina_리나","Zita_지타","Mario_마리오","Manuela_마누엘라","Kadir_카디르","Arelis_아렐리스","Paul_폴","Michael_마이클","Ashley_애슐리","Anna Maria_안나마리","Cornelia_코넬리아","Fabien_파비앙","Barbara_바바라","Sandro_산드로","Elisabeth_엘리자베스","Rabiela_라비엘라","Alessia_알레시아","Maria_마리아","Anastasia_아나스타샤","Alena_알료나","Malaika_말라이카","Zac_잭","Vania_바니아","Marine_마린","Jenny_제니","Meryem_메리엠","Alba_알바","Rosemary_로즈마리","Sahar_사할","Mila_밀라","Kate_케이트","Simi_시미","Bea_비아트리스","Kamila_카밀라","Lucia_루시아","Paula_파울라","Noy_노이","Amit_아밋","Joana_조아나"
+    ];
+
+    const teacherRegionsList = [
+      ["동북권", "서북권", "강남권", "서남권"], // 전지역
+      ["강남권", "서남권"],
+      ["동북권", "서북권"],
+      ["동북권", "강남권"],
+      ["서북권", "서남권"]
+    ];
+
+    const teachers = rawTeachers.map((tName, idx) => ({
+      id: 101 + idx,
+      name: tName,
+      nat: "원어민",
+      regions: teacherRegionsList[idx % teacherRegionsList.length]
+    }));
+
+    let assignments = [
+      { id: 1, agentName: "김영업", dcName: "강남구_개포유치원", region: "강남권", teacherId: 101, teacherName: "Miriam_미리암", day: "월", start: 10, end: 12, status: "승인완료" }
+    ];
+
+    $(document).ready(function() {
+      if (role === 'admin') {
+        $("#role_badge").text("본사 관리자 모드 (Admin)").removeClass("user");
+      } else {
+        $("#role_badge").text("영업팀 모드 (대리신청)").addClass("user");
+      }
+
+      initFormOptions();
+      renderTables();
+      renderTimetable();
+
+      $("#sel_region").change(function() {
+        const reg = $(this).val();
+        
+        $("#sel_daycare").html('<option value="">-- 어린이집 선택 --</option>');
+        daycares.filter(d => !reg || d.region === reg).forEach(d => {
+          $("#sel_daycare").append(`<option value="${d.name}">${d.name} (${d.region})</option>`);
+        });
+
+        $("#sel_teacher").html('<option value="">-- 강사 선택 --</option>');
+        teachers.filter(t => !reg || t.regions.includes(reg)).forEach(t => {
+          $("#sel_teacher").append(`<option value="${t.id}">${t.name} (가능지역: ${t.regions.join(',')})</option>`);
+        });
+      });
+
+      $("#sel_teacher_view").change(function() {
+        renderTimetable();
+      });
+    });
+
+    function initFormOptions() {
+      regions.forEach(r => $("#sel_region").append(`<option value="${r}">${r}</option>`));
+      $("#sel_region").trigger("change");
+
+      teachers.forEach(t => $("#sel_teacher_view").append(`<option value="${t.id}">${t.name}</option>`));
+    }
+
+    function submitRequest() {
+      const agentName = $("#agent_name").val().trim();
+      const region = $("#sel_region").val();
+      const dcName = $("#sel_daycare").val();
+      const teacherId = parseInt($("#sel_teacher").val());
+      const day = $("#sel_day").val();
+      const start = parseInt($("#sel_start").val());
+      const end = parseInt($("#sel_end").val());
+
+      if (!agentName || !dcName || !teacherId) {
+        alert("영업 담당자명, 어린이집, 강사를 모두 선택해주세요.");
+        return;
+      }
+      if (start >= end) {
+        alert("종료 시간은 시작 시간보다 뒤여야 합니다.");
+        return;
+      }
+
+      const teacher = teachers.find(t => t.id === teacherId);
+
+      const isConflict = assignments.some(a => 
+        a.teacherId === teacherId && a.day === day && (start < a.end && end > a.start)
+      );
+
+      if (isConflict) {
+        alert(`[배정 불가] ${teacher.name} 강사는 이미 ${day}요일 ${start}시~${end}시 시간대에 다른 수업이 있습니다.`);
+        return;
+      }
+
+      const newId = assignments.length ? Math.max(...assignments.map(a => a.id)) + 1 : 1;
+      assignments.push({
+        id: newId,
+        agentName: agentName,
+        dcName: dcName,
+        region: region,
+        teacherId: teacherId,
+        teacherName: teacher.name,
+        day: day,
+        start: start,
+        end: end,
+        status: role === 'admin' ? '승인완료' : '배정대기'
+      });
+
+      alert("수업 신청이 성공적으로 등록되었습니다.");
+      renderTables();
+      renderTimetable();
+    }
+
+    function renderTables() {
+      const tbody = $("#request_tbody");
+      tbody.empty();
+
+      assignments.forEach(a => {
+        let actionBtn = "";
+        if (role === 'admin') {
+          if (a.status === '배정대기') {
+            actionBtn = `<button class="btn btn-success" onclick="approveItem(${a.id})">승인</button>`;
+          } else {
+            actionBtn = `<button class="btn btn-warning" onclick="revokeItem(${a.id})">승인취소</button>`;
+          }
+          actionBtn += ` <button class="btn btn-primary" onclick="editTime(${a.id})">시간조정</button>`;
+          actionBtn += ` <button class="btn btn-danger" onclick="deleteItem(${a.id})">삭제</button>`;
+        } else {
+          actionBtn = `<button class="btn btn-danger" onclick="deleteItem(${a.id})">취소</button>`;
+        }
+
+        const badgeClass = a.status === '승인완료' ? 'st-ok' : 'st-wait';
+
+        tbody.append(`
+          <tr>
+            <td><b>${a.agentName}</b></td>
+            <td>${a.dcName} <br><small>(${a.region})</small></td>
+            <td>${a.teacherName}</td>
+            <td>${a.day}요일 ${a.start}:00 ~ ${a.end}:00</td>
+            <td><span class="status-badge ${badgeClass}">${a.status}</span></td>
+            <td>${actionBtn}</td>
+          </tr>
+        `);
+      });
+    }
+
+    function editTime(id) {
+      const item = assignments.find(a => a.id === id);
+      const newDay = prompt("변경할 요일을 입력하세요 (월,화,수,목,금):", item.day);
+      const newStart = parseInt(prompt("변경할 시작 시간을 입력하세요 (10~15):", item.start));
+      const newEnd = parseInt(prompt("변경할 종료 시간을 입력하세요 (11~16):", item.end));
+
+      if (newDay && newStart && newEnd) {
+        const conflict = assignments.some(a => 
+          a.id !== id && a.teacherId === item.teacherId && a.day === newDay && (newStart < a.end && newEnd > a.start)
+        );
+
+        if (conflict) {
+          alert("해당 시간대에 강사의 다른 수업 스케줄이 존재하여 변경할 수 없습니다.");
+          return;
+        }
+
+        item.day = newDay;
+        item.start = newStart;
+        item.end = newEnd;
+        alert("시간표 조정이 완료되었습니다.");
+        renderTables();
+        renderTimetable();
+      }
+    }
+
+    function approveItem(id) {
+      const item = assignments.find(a => a.id === id);
+      item.status = "승인완료";
+      renderTables();
+      renderTimetable();
+    }
+
+    function revokeItem(id) {
+      const item = assignments.find(a => a.id === id);
+      item.status = "배정대기";
+      renderTables();
+      renderTimetable();
+    }
+
+    function deleteItem(id) {
+      if (confirm("정말 삭제하시겠습니까?")) {
+        assignments = assignments.filter(a => a.id !== id);
+        renderTables();
+        renderTimetable();
+      }
+    }
+
+    function renderTimetable() {
+      const targetTeacherId = parseInt($("#sel_teacher_view").val());
+      const tt = $("#timetable_grid");
+      tt.empty();
+
+      const days = ['', '월', '화', '수', '목', '금'];
+      days.forEach(d => tt.append(`<div class="tt-cell tt-head">${d}</div>`));
+
+      const hours = [10, 11, 12, 13, 14, 15];
+      hours.forEach(h => {
+        tt.append(`<div class="tt-cell tt-head">${h}:00</div>`);
+
+        for (let dIdx = 1; dIdx <= 5; dIdx++) {
+          const dayName = days[dIdx];
+          const matched = assignments.find(a => 
+            a.teacherId === targetTeacherId && a.day === dayName && (h >= a.start && h < a.end)
+          );
+
+          if (matched) {
+            tt.append(`<div class="tt-cell tt-active">${matched.dcName}<br>(${matched.status})</div>`);
+          } else {
+            tt.append(`<div class="tt-cell"></div>`);
+          }
+        }
+      });
+    }
+  </script>
+</head>
+<body>
+
+  <div id="head_bar">
+    <h2>원어민 강사 출강 스케줄링 관리 시스템</h2>
+    <div>
+      <span id="role_badge" class="role_tag">접속 권한</span>
+      <button onclick="location.href='index.html'" style="margin-left:10px; padding:4px 8px; cursor:pointer;">로그아웃</button>
+    </div>
+  </div>
+
+  <div class="layout-container">
+    <div class="card">
+      <div class="sub_title">영업팀 수업 대리 신청</div>
+      
+      <div class="form-group">
+        <label>영업 담당자 성명</label>
+        <input type="text" id="agent_name" class="form-control" placeholder="예: 홍길동 팀장" value="홍길동">
+      </div>
+
+      <div class="form-group">
+        <label>서울 지역 권역 선택</label>
+        <select id="sel_region" class="form-control"></select>
+      </div>
+
+      <div class="form-group">
+        <label>어린이집 선택</label>
+        <select id="sel_daycare" class="form-control"></select>
+      </div>
+
+      <div class="form-group">
+        <label>배정 희망 강사 (출강 가능 지역 매칭)</label>
+        <select id="sel_teacher" class="form-control"></select>
+      </div>
+
+      <div style="display: flex; gap: 10px;">
+        <div class="form-group" style="flex:1;">
+          <label>요일</label>
+          <select id="sel_day" class="form-control">
+            <option value="월">월요일</option>
+            <option value="화">화요일</option>
+            <option value="수">수요일</option>
+            <option value="목">목요일</option>
+            <option value="금">금요일</option>
+          </select>
+        </div>
+        <div class="form-group" style="flex:1;">
+          <label>시작 시간</label>
+          <select id="sel_start" class="form-control">
+            <option value="10">10:00</option>
+            <option value="11">11:00</option>
+            <option value="12">12:00</option>
+            <option value="13">13:00</option>
+            <option value="14">14:00</option>
+            <option value="15">15:00</option>
+          </select>
+        </div>
+        <div class="form-group" style="flex:1;">
+          <label>종료 시간</label>
+          <select id="sel_end" class="form-control">
+            <option value="11">11:00</option>
+            <option value="12">12:00</option>
+            <option value="13">13:00</option>
+            <option value="14">14:00</option>
+            <option value="15">15:00</option>
+            <option value="16">16:00</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" style="width:100%; height:40px; margin-top:10px;" onclick="submitRequest()">수업 대리 신청하기</button>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+        <div class="sub_title" style="margin:0;">강사별 주간 시간표 조회 (월~금 / 10시~16시)</div>
+        <select id="sel_teacher_view" class="form-control" style="width:200px;"></select>
+      </div>
+      
+      <div class="timetable" id="timetable_grid"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sub_title">전체 수업 신청 & 강사 배정 현황</div>
+    <table>
+      <thead>
+        <tr>
+          <th>영업 담당자</th>
+          <th>어린이집명(지역)</th>
+          <th>배정 강사</th>
+          <th>수업 시간</th>
+          <th>배정 상태</th>
+          <th>관리 기능</th>
+        </tr>
+      </thead>
+      <tbody id="request_tbody"></tbody>
+    </table>
+  </div>
+
+</body>
+</html>
